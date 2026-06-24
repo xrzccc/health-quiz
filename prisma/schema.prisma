@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SubscriptionStatus {
+  free
+  paid
+}
+
+enum AssessmentStatus {
+  in_progress
+  completed
+}
+
+model User {
+  id                String             @id @default(uuid())
+  subscription      SubscriptionStatus @default(free)
+  paidAt            DateTime?
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  assessment        Assessment?
+  calculationResult CalculationResult?
+
+  @@map("users")
+}
+
+model Assessment {
+  id            String           @id @default(uuid())
+  userId        String           @unique @map("user_id")
+  user          User             @relation(fields: [userId], references: [id])
+  gender        String?
+  goal          String?
+  age           Int?
+  height        Decimal?         @db.Decimal(5, 1)
+  weight        Decimal?         @db.Decimal(5, 1)
+  targetWeight  Decimal?         @db.Decimal(5, 1) @map("target_weight")
+  activityLevel String?          @map("activity_level")
+  metadata      Json?
+  currentStep   Int              @default(0) @map("current_step")
+  status        AssessmentStatus @default(in_progress)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  @@map("assessments")
+}
+
+model CalculationResult {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  bmi             Decimal? @db.Decimal(5, 1)
+  bmiCategory     String?  @map("bmi_category")
+  bmr             Decimal? @db.Decimal(7, 1)
+  tdee            Decimal? @db.Decimal(7, 1)
+  dailyCalTarget  Decimal? @db.Decimal(7, 1) @map("daily_cal_target")
+  targetDate      DateTime? @map("target_date") @db.Date
+  projectedCurve  Json?    @map("projected_curve")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("calculation_results")
+}
